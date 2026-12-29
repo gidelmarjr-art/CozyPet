@@ -1,14 +1,14 @@
 # Contrato da API
 
-O que o frontend espera do backend (FastAPI + Celery). Os tipos estão em [`src/lib/tipos.ts`](../src/lib/tipos.ts) e as chamadas em [`src/lib/api/http.ts`](../src/lib/api/http.ts).
+O que o frontend espera do backend (FastAPI + Celery). Os tipos estão em [`frontend/src/lib/tipos.ts`](../frontend/src/lib/tipos.ts) e as chamadas em [`frontend/src/lib/api/http.ts`](../frontend/src/lib/api/http.ts).
 
-Para ligar o site ao backend, crie `.env.local` com o endereço, sem barra no fim, e reinicie:
+Para ligar o site ao backend, crie `frontend/.env.local` com o endereço, sem barra no fim, e reinicie:
 
 ```
 NEXT_PUBLIC_API_URL=http://localhost:8000
 ```
 
-Sem essa variável o site roda em demonstração, com um backend de mentira no navegador ([`src/lib/api/demo.ts`](../src/lib/api/demo.ts)). As regras abaixo já estão implementadas lá e servem de referência.
+Sem essa variável o site roda em demonstração, com um backend de mentira no navegador ([`frontend/src/lib/api/demo.ts`](../frontend/src/lib/api/demo.ts)). As regras abaixo já estão implementadas lá e servem de referência.
 
 ## Rotas
 
@@ -112,8 +112,8 @@ Esta rota é aberta: **não pode devolver telefone, e-mail nem endereço**.
 3. A task simula o envio e muda a notificação para `enviada`, com `enviada_em`, ou para `falhou` depois das tentativas.
 4. A task precisa poder rodar duas vezes sem avisar duas vezes: se a notificação já está `enviada`, ela não faz nada.
 
-As telas de rastreio e do painel mostram essa situação ao vivo ("WhatsApp na fila de envio" → "WhatsApp enviado às 14:32"). Os textos de cada aviso estão em [`src/lib/status.ts`](../src/lib/status.ts), no campo `aviso`.
+As telas de rastreio e do painel mostram essa situação ao vivo ("WhatsApp na fila de envio" → "WhatsApp enviado às 14:32"). Os textos de cada aviso estão em [`frontend/src/lib/status.ts`](../frontend/src/lib/status.ts), no campo `aviso`.
 
 ## Polling
 
-O rastreio pergunta a cada 4 s. Para com a aba escondida, volta na hora quando ela reaparece, dobra a espera até 30 s se a rede cair e encerra quando o pedido termina e a fila de avisos esvazia. Para trocar por WebSocket, só `useAcompanhamento`, em [`src/lib/ganchos.ts`](../src/lib/ganchos.ts), precisa mudar.
+O rastreio pergunta a cada 4 s. Para com a aba escondida, volta na hora quando ela reaparece, dobra a espera até 30 s se a rede cair e encerra quando o pedido termina e a fila de avisos esvazia. Para trocar por WebSocket, só `useAcompanhamento`, em [`frontend/src/lib/ganchos.ts`](../frontend/src/lib/ganchos.ts), precisa mudar.
