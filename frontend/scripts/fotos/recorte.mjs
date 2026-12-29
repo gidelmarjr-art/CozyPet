@@ -7,11 +7,12 @@ import sharp from 'sharp';
 
 /**
  * @param {string|Buffer} origem
- * @param {{ area?: {left:number,top:number,width:number,height:number}, borda?: number, ruido?: number, sombra?: boolean, sombraDe?: number, vaos?: boolean, miolo?: number[][] }} opcoes
+ * @param {{ area?: {left:number,top:number,width:number,height:number}, borda?: number, ruido?: number, sombra?: boolean, sombraDe?: number, vaos?: boolean, viva?: number, miolo?: number[][] }} opcoes
  *   borda: até onde o pelo se mistura com o fundo, em px. sombraDe: altura (0 a 1) a partir da qual pode haver sombra. vaos: o objeto tem buracos por onde o fundo aparece.
+ *   viva: a partir de quantas vezes a saturação do fundo a cor já é objeto, e não sombra (laranja sobre pêssego, verde-escuro sobre menta).
  *   miolo: polígono que é objeto com certeza, para peças da mesma cor do fundo.
  */
-export async function recortar(origem, { area, borda = 3, ruido = 15, sombra = true, sombraDe = 0.5, vaos = false, miolo = [] } = {}) {
+export async function recortar(origem, { area, borda = 3, ruido = 15, sombra = true, sombraDe = 0.5, vaos = false, viva = Infinity, miolo = [] } = {}) {
   let img = sharp(origem).removeAlpha().toColourspace('srgb');
   if (area) img = sharp(await img.extract(area).png().toBuffer());
   const { data: I, info: { width: L, height: A } } = await img.raw().toBuffer({ resolveWithObject: true });
@@ -36,7 +37,7 @@ export async function recortar(origem, { area, borda = 3, ruido = 15, sombra = t
     const p = px(i), b = fundo(i), d = Math.hypot(p[0] - b[0], p[1] - b[1], p[2] - b[2]);
     if (d < ruido) { K[i] = Math.min(1, (p[0] + p[1] + p[2]) / (b[0] + b[1] + b[2])); return true; }
     if (!sombra || i < N * sombraDe) return false;
-    const k = sombreado(p, b); if (!k) return false;
+    const k = sombreado(p, b, viva); if (!k) return false;
     const x = i % L, y = Math.floor(i / L); // sombra é macia; a beira de um objeto, não
     if (x < 3 || y < 3 || x > L - 4 || y > A - 4 || Math.hypot(luz[i + 3] - luz[i - 3], luz[i + 3 * L] - luz[i - 3 * L]) > 60) return false;
     K[i] = k; return true;
@@ -54,7 +55,7 @@ export async function recortar(origem, { area, borda = 3, ruido = 15, sombra = t
     for (let j = 0; j < ilha.length; j++) for (const v of [ilha[j] - 1, ilha[j] + 1, ilha[j] - L, ilha[j] + L]) if (v >= 0 && v < N && !visto[v] && quase(v)) { visto[v] = 1; ilha.push(v); }
     if (ilha.length > 500) for (const i of ilha) { fora[i] = 1; K[i] = Math.min(1, soma(px(i)) / soma(fundo(i))); }
   }
-  function quase(i) { const p = px(i), b = fundo(i); return Math.hypot(p[0] - b[0], p[1] - b[1], p[2] - b[2]) < ruido * 0.8 || (sombra && sombreado(p, b) > 0.45); }
+  function quase(i) { const p = px(i), b = fundo(i); return Math.hypot(p[0] - b[0], p[1] - b[1], p[2] - b[2]) < ruido * 0.8 || (sombra && sombreado(p, b, viva) > 0.45); }
 
   // 3. distância até o fundo, para dentro; e o pixel de fundo mais próximo
   const { dist: dentro, perto: pertoFundo } = distancias(fora, L, A);
@@ -79,7 +80,7 @@ export async function recortar(origem, { area, borda = 3, ruido = 15, sombra = t
       };
       if (c0 >= 0) for (const d of [0, 2, 5, 9]) { const X = Math.round(cx + ((cx - x) / n) * d), Y = Math.round(cy + ((cy - y) / n) * d); if (X >= 0 && Y >= 0 && X < L && Y < A && certo[Y * L + X]) testar(px(Y * L + X), 0); }
       for (const c of cores) testar(c, 7);
-      const q = sombra && i > N * sombraDe && !preso[i] ? sombreado(p, fundo(i)) : 0; // contato com o chão: não é objeto, é sombra mais forte
+      const q = sombra && i > N * sombraDe && !preso[i] ? sombreado(p, fundo(i), viva) : 0; // contato com o chão: não é objeto, é sombra mais forte
       if (q) { melhor = 0; a = 0; k = q; }
       if (melhor === Infinity) a = 1;
       if (a > 0.03) { const w = Math.min(1, a * 1.15); f = f.map((z, c) => { const s = Math.min(255, Math.max(0, (p[c] - (1 - a) * b[c]) / a)); return s * w + z * (1 - w); }); }
@@ -128,9 +129,9 @@ function grupos(I, certo, N, k = 7) {
 
 const soma = (v) => v[0] + v[1] + v[2];
 /** Quanto de luz sobrou (0 a 1) se o pixel for o próprio fundo escurecido; 0 se for outra coisa. Sombra guarda o matiz e nunca perde saturação. */
-function sombreado(p, b) {
+function sombreado(p, b, viva) {
   const [hp, sp, vp] = hsv(p), [hb, sb, vb] = hsv(b), k = soma(p) / soma(b);
-  if (vp > vb * 1.01 || k < 0.2 || sp < sb * 0.86) return 0;
+  if (vp > vb * 1.01 || k < 0.2 || sp < sb * 0.86 || sp > sb * viva) return 0;
   return Math.abs(((hp - hb + 540) % 360) - 180) < 15 ? k : 0;
 }
 function hsv([r, g, b]) {

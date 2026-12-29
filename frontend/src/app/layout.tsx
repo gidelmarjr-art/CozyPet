@@ -17,8 +17,11 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: '#ffffff' };
 
-/** Antes da primeira pintura: avisa o CSS que há JavaScript e decide se a abertura passa (uma vez por visita, só na página inicial). */
-const ANTES = `(function(h){h.dataset.js='';try{if(location.pathname!=='/'||location.hash||sessionStorage.getItem('cozypet-viu')||matchMedia('(prefers-reduced-motion: reduce)').matches)h.dataset.viu='';else sessionStorage.setItem('cozypet-viu','1')}catch(e){h.dataset.viu=''}})(document.documentElement)`;
+/**
+ * Antes da primeira pintura: avisa o CSS que há JavaScript e decide se a abertura passa. Passa ao abrir ou recarregar a página inicial;
+ * não passa em atalho (#), no voltar do navegador, ao recarregar no meio da página nem para quem pediu menos movimento. Se a página não montar em 10 s, libera tudo.
+ */
+const ANTES = `(function(h){h.dataset.js='';var n=(performance.getEntriesByType('navigation')[0]||{}).type,y=0;try{y=+sessionStorage.getItem('cozypet-y');addEventListener('pagehide',function(){sessionStorage.setItem('cozypet-y',location.pathname==='/'?scrollY:0)})}catch(e){}if(location.pathname!=='/'||location.hash||n==='back_forward'||(n==='reload'&&y>innerHeight/2)||matchMedia('(prefers-reduced-motion: reduce)').matches)h.dataset.viu='';else setTimeout(function(){h.dataset.viu=''},10000)})(document.documentElement)`;
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (

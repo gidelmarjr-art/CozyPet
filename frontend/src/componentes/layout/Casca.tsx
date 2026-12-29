@@ -13,17 +13,8 @@ export function Casca() {
   const cortina = useRef<HTMLDivElement>(null), cursor = useRef<HTMLDivElement>(null), rolagem = useRef<Lenis>(null), fechada = useRef(false);
   const painel = caminho.startsWith('/painel');
 
-  // a abertura passou (ou não era o caso): dali em diante ninguém espera por ela
-  useEffect(() => {
-    const h = document.documentElement;
-    if (h.dataset.viu !== undefined) return;
-    const fim = () => { h.dataset.viu = ''; };
-    if (caminho !== '/') return fim();
-    const cenas = document.getAnimations().filter((a) => a instanceof CSSAnimation && a.animationName.startsWith('abre-'));
-    let vivo = true;
-    void Promise.allSettled(cenas.map((a) => a.finished)).then(() => { if (vivo) fim(); });
-    return () => { vivo = false; };
-  }, [caminho]);
+  // a abertura é só da página inicial: em qualquer outra ninguém espera por ela
+  useEffect(() => { if (caminho !== '/') document.documentElement.dataset.viu = ''; }, [caminho]);
 
   useEffect(() => {
     if (reduz || !mouse || painel) return;

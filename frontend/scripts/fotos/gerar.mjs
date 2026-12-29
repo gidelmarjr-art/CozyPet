@@ -20,9 +20,19 @@ const PRODUTOS = {
   'racao-cao': {}, 'racao-gato': {}, sementes: {}, comedouro: {}, bifinho: {}, shampoo: {},
   cama: { borda: 9 }, ratinho: { borda: 9 }, corda: { borda: 4, sombraDe: 0 }, coleira: { vaos: true }, balanco: { sombra: false, vaos: true },
   arranhador: { borda: 4, sombraDe: 0.8, miolo: [[437, 786], [741, 830], [741, 862], [606, 990], [272, 922], [270, 893]] },
+  guia: { sombraDe: 0.2, vaos: true }, peitoral: { borda: 4, vaos: true }, mordedor: { sombraDe: 0.25 }, varinha: { borda: 12, sombraDe: 0, vaos: true }, 'caixa-areia': { sombraDe: 0.3 }, tunel: { sombraDe: 0.3, viva: 2 },
+  graminha: { vaos: true, viva: 1.6 }, fonte: {}, escova: { sombraDe: 0.25, viva: 2.1 }, transporte: { vaos: true, viva: 1.7 }, espiga: { borda: 4, sombraDe: 0.1 }, poleiro: { vaos: true }, banheira: {},
 };
 const tarefas = [];
 for (const [id, op] of Object.entries(PRODUTOS)) if (quero(id)) tarefas.push(recortar(orig(id), op).then((b) => webp(b, `produtos/${id}.webp`)));
+
+// a bolinha: pequena e solta para a abertura; no produto, com a sombra que a foto (de fundo escuro) não tem
+if (quero('bolinha')) tarefas.push(recortar(orig('bolinha'), { borda: 24, sombra: false }).then(async (b) => {
+  const solta = await sharp(b).trim({ threshold: 12 }).png().toBuffer();
+  await webp(await sharp(solta).resize({ width: 320 }).png().toBuffer(), 'fotos/bolinha.webp');
+  const chao = Buffer.from('<svg width="1024" height="1024"><radialGradient id="g"><stop offset=".25" stop-opacity=".42"/><stop offset="1" stop-opacity="0"/></radialGradient><ellipse cx="524" cy="908" rx="300" ry="42" fill="url(#g)"/></svg>');
+  await webp(await sharp({ create: { width: 1024, height: 1024, channels: 4, background: '#0000' } }).composite([{ input: chao }, { input: await sharp(solta).resize({ width: 760 }).png().toBuffer(), left: 132, top: 150 }]).png().toBuffer(), 'produtos/bolinha.webp');
+}));
 
 // os três da casa: aparados rente
 for (const [n, op] of Object.entries({ cachorro: { borda: 9 }, gato: { borda: 14 }, passaro: { borda: 6 } })) {

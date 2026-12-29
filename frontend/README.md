@@ -45,9 +45,9 @@ arquivo/            as duas versões anteriores (balcao e 3d). Fora do site; pod
 
 ## Movimento
 
-A página inicial segue o ritmo de voldogfood.com: abertura, rolagem do cartão, títulos palavra por palavra, ondas entre as seções e cortina entre as páginas. Marca, textos, cores, fotos e código são nossos.
+A página inicial segue o ritmo de voldogfood.com: rolagem do cartão, títulos palavra por palavra, ondas entre as seções e cortina entre as páginas. Marca, textos, cores, fotos e código são nossos.
 
-- A abertura é só CSS (`abre-*` em `src/app/globals.css`) e aparece uma vez por visita.
+- A abertura é nossa (`src/componentes/inicio/Entrada.tsx`): a bolinha quica e monta a marca, o Caramelo corre e puxa a cortina. Passa ao abrir ou recarregar a página inicial, e qualquer toque adianta.
 - `src/componentes/layout/Casca.tsx` cuida da rolagem macia, da cortina e da bolinha do mouse.
 - `src/componentes/ui/Movimento.tsx` tem as entradas, os títulos e os riscos.
 - Quem pede menos movimento no sistema vê tudo parado, com o mesmo conteúdo.

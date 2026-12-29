@@ -5,7 +5,7 @@ import { Risco, Titulo, Vista } from '@/componentes/ui/Movimento';
 import { Pilula, Setas } from '@/componentes/ui/Pilula';
 import { useProdutos } from '@/lib/ganchos';
 
-const FILA = ['corda', 'ratinho', 'balanco', 'bifinho', 'arranhador', 'coleira', 'cama', 'comedouro'];
+const FILA = ['bolinha', 'varinha', 'balanco', 'corda', 'tunel', 'mordedor', 'poleiro', 'ratinho', 'arranhador', 'peitoral'];
 
 /** Carrossel com rolagem nativa: dedo, trackpad e teclado funcionam sozinhos; com o mouse dá para arrastar. */
 export function Brincadeira() {
@@ -43,10 +43,10 @@ export function Brincadeira() {
     <section aria-labelledby="brincadeira-t" className="overflow-x-clip bg-white pt-[clamp(24px,4vw,64px)] pb-[clamp(40px,5vw,76px)]">
       <div className="grid items-end gap-x-16 gap-y-6 px-margem md:grid-cols-[1fr_minmax(280px,30%)]">
         <div className="relative w-fit"><Titulo id="brincadeira-t">{'Depois da ração\nvem a brincadeira'}</Titulo><Risco tipo="seta" className="absolute top-[62%] left-[calc(100%+1.5rem)] w-[clamp(90px,10vw,150px)] max-lg:hidden" /></div>
-        <p className="text-lead">Corda para puxar, ratinho com catnip e balanço com sino. Todo mundo da casa tem o que fazer.</p>
+        <p className="text-lead">Bolinha para buscar, varinha com penas e balanço com sino. Todo mundo da casa tem o que fazer.</p>
       </div>
       <Vista limiar={0.15} className="relative mt-[clamp(32px,4.4vw,64px)]">
-        <ul ref={pista} data-cursor="arraste" data-lenis-prevent-horizontal onPointerDown={puxar} onDragStart={(e) => e.preventDefault()} className="carrossel" aria-label="Brinquedos, passeio e descanso">
+        <ul ref={pista} data-cursor="arraste" data-lenis-prevent-horizontal onPointerDown={puxar} onDragStart={(e) => e.preventDefault()} className="carrossel" aria-label="Brinquedos e passeio">
           {lista.length ? lista.map((p, i) => <li key={p.id} className="sobe" style={{ '--d': `${Math.min(i, 4) * 0.1}s` } as React.CSSProperties}><Peca produto={p} sizes="(max-width: 900px) 240px, 24vw" /></li>) : [0, 1, 2, 3, 4].map((i) => <li key={i} aria-hidden="true" className="aspect-[340/500] rounded-peca bg-nevoa" />)}
         </ul>
         <button type="button" onClick={seguir} aria-label={fim ? 'Voltar ao começo' : 'Ver os próximos'} className={`redondo absolute top-1/2 right-[clamp(12px,4vw,60px)] z-2 grid size-[clamp(60px,6.4vw,92px)] -translate-y-1/2 place-items-center transition-[rotate] duration-500 ${fim ? 'rotate-180' : ''}`}><Setas /></button>

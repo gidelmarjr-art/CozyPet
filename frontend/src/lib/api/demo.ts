@@ -7,15 +7,24 @@ import { ErroApi, publico, type Api } from './contrato';
    dá para mudar o status no painel em uma aba e ver o rastreio andar na outra. */
 
 const CHAVE = 'cozypet-demo-1';
-type Banco = { produtos: Produto[]; pedidos: Pedido[] };
+/** `casa`: os produtos da casa que este navegador já recebeu. Um novo entra sozinho; um excluído no painel não volta. */
+type Banco = { produtos: Produto[]; pedidos: Pedido[]; casa?: string[] };
+const CASA = PRODUTOS.map((p) => p.id);
 
 let memoria: Banco | null = null; // navegação privada sem armazenamento
 function ler(): Banco {
   try {
     const guardado = localStorage.getItem(CHAVE);
-    if (guardado) return JSON.parse(guardado) as Banco;
+    if (guardado) return repor(JSON.parse(guardado) as Banco);
   } catch { if (memoria) return memoria; }
-  return gravar({ produtos: PRODUTOS, pedidos: pedidosDeAmostra(Date.now()) });
+  return gravar({ produtos: PRODUTOS, pedidos: pedidosDeAmostra(Date.now()), casa: CASA });
+}
+/** Quem já tinha visitado a demonstração recebe os produtos novos, na ordem da vitrine, sem perder pedidos nem o que mudou no painel. */
+function repor(b: Banco): Banco {
+  if (CASA.every((id) => b.casa?.includes(id))) return b;
+  const daqui = b.produtos.filter((p) => !CASA.includes(p.id));
+  const daCasa = PRODUTOS.flatMap((p) => b.produtos.find((x) => x.id === p.id) ?? (b.casa?.includes(p.id) ? [] : p));
+  return gravar({ ...b, produtos: [...daqui, ...daCasa], casa: CASA });
 }
 function gravar(b: Banco) {
   memoria = b;
@@ -80,7 +89,7 @@ export const demo: Api = {
     const primeira = mudanca('recebido', cliente);
     const pedido: Pedido = { id: novoCodigo(), cliente, itens: linhas, total_centavos: linhas.reduce((t, l) => t + l.preco_centavos * l.quantidade, 0), status: 'recebido', criado_em: primeira.em, atualizado_em: primeira.em, historico: [primeira] };
     const vendido = new Map(itens.map((i) => [i.produto_id, i.quantidade]));
-    gravar({ pedidos: [pedido, ...b.pedidos], produtos: b.produtos.map((p) => ({ ...p, estoque: p.estoque - (vendido.get(p.id) ?? 0) })) });
+    gravar({ ...b, pedidos: [pedido, ...b.pedidos], produtos: b.produtos.map((p) => ({ ...p, estoque: p.estoque - (vendido.get(p.id) ?? 0) })) });
     return pedido;
   },
   async acompanhar(id) { await rede(); return publico(andarFila(achar(ler(), id))); },
@@ -95,4 +104,4 @@ export const demo: Api = {
   },
 };
 
-export const recomecar = () => { gravar({ produtos: PRODUTOS, pedidos: pedidosDeAmostra(Date.now()) }); };
+export const recomecar = () => { gravar({ produtos: PRODUTOS, pedidos: pedidosDeAmostra(Date.now()), casa: CASA }); };

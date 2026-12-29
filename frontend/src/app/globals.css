@@ -191,14 +191,37 @@
   .toca { position: absolute; inset: 0 12% 16%; z-index: 3; border-radius: 40% 40% 0 0; }
   .carinho { position: absolute; top: 22%; left: 50%; width: 11%; margin-left: -5.5%; color: #fff; animation: carinho 1s var(--ease-saida) both calc(var(--g) * 60ms + 60ms); }
 
-  /* A abertura, em CSS para começar na primeira pintura. Quem já viu (ou pediu menos movimento) pula: html[data-viu]. */
-  .marca-abre { display: none; }
-  html:not([data-viu]) .cartao-fundo { transform-origin: 50% calc(50% + (max(40px, 6.4svh) - 34px) / 2); animation: abre-nasce 1.2s cubic-bezier(0.455, 0.03, 0.515, 0.955) both 0.15s, abre-cresce 1.2s cubic-bezier(0.23, 1, 0.32, 1) forwards 2.05s; --de: 0.2; --ate: 0.3; }
-  html:not([data-viu]) .marca-abre { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; pointer-events: none; color: #fff; font-size: clamp(44px, 4.3vw, 76px); line-height: 1; letter-spacing: -0.02em; animation: abre-some 0.6s cubic-bezier(0.455, 0.03, 0.515, 0.955) forwards 2.15s; }
-  html:not([data-viu]) .marca-abre > span { overflow: clip; padding: 0.2em 0.3em 0.3em; animation: abre-caixa 0.8s cubic-bezier(0.215, 0.61, 0.355, 1) both 0.55s; }
-  html:not([data-viu]) .marca-abre i { display: block; font-style: normal; animation: abre-marca 0.8s cubic-bezier(0.215, 0.61, 0.355, 1) both 0.75s, abre-vai 0.7s cubic-bezier(0.23, 1, 0.32, 1) forwards 1.55s; }
-  html:not([data-viu]) .chega { animation: abre-chega 0.8s ease both calc(2.65s + var(--a, 0) * 0.08s); }
-  html[data-js]:not([data-viu]):has(.cartao) { overflow: hidden; }
+  .letra { display: inline-block; }
+  .letra:nth-child(5) { margin-right: -0.0253em; } .letra:nth-child(6) { margin-right: -0.0063em; } /* o encaixe da fonte, que letras soltas perdem */
+
+  /* ---------- Abertura: a bolinha, a corrida e a cortina ----------
+     html[data-js] sem [data-viu]: ela está passando. [data-abriu]: a cortina já passou do meio e a primeira tela chega.
+     Os tempos dos três quiques (22%, 56% e 83% de 1,65 s) são os mesmos que levantam as letras em Entrada.tsx. */
+  .entrada { display: none; --alt: max(100svh, 620px); --chao: max(40px, 6.4svh); --abre: min(16vw, 27svh); position: fixed; inset: 0 0 auto; z-index: 60; height: max(100lvh, var(--alt)); overflow: hidden; }
+  html[data-js]:not([data-viu]) .entrada { display: block; }
+  .entrada[data-fase='quica'] { background-color: var(--color-mato); }
+  .entrada[data-fase='corre'] { pointer-events: none; }
+  html[data-js]:not([data-viu]):has(.entrada[data-fase='quica']) { overflow: hidden; background-color: var(--color-mato); }
+  .marca-abre { left: calc(50% - var(--abre) * 0.24); top: 50svh; font-size: var(--abre); letter-spacing: -0.03em; translate: -50% -62%; }
+  .letra-abre { animation: abre-letra-sobe 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+  .quica-x { left: calc(50% - var(--abre) * 0.24); top: calc(50svh + var(--abre) * 0.27); width: calc(var(--abre) * 0.5); margin: calc(var(--abre) * -0.5) 0 0 calc(var(--abre) * -0.25); animation: quica-x 1.65s linear both; }
+  .quica-y { animation: quica-y 1.65s both; }
+  .quica-amassa { transform-origin: 50% 100%; animation: quica-amassa 1.65s linear both; }
+  .quica-gira { animation: quica-gira 1.65s linear both; }
+  .entrada[data-fase='corre'] .quica-x { animation: quica-foge 0.55s cubic-bezier(0.5, 0, 0.9, 0.6) both; }
+  .cao-abre { bottom: calc(100% - var(--alt) + var(--chao) - 10px); width: clamp(330px, 52vw, 860px); }
+  .rastro-abre { top: calc(var(--alt) - var(--chao) - 26px); }
+  .pegada { position: absolute; color: var(--color-laranja); rotate: 90deg; opacity: 0; }
+  .pegada[data-pisou] { animation: pegada 1s var(--ease-saida) both; }
+
+  /* o que espera atrás da cortina */
+  html[data-js]:not([data-viu]) .letra:not([data-subiu]) { opacity: 0; }
+  html:not([data-viu]) .letra[data-subiu] { transform-origin: 50% 80%; animation: abre-letra 0.76s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+  html[data-js]:not([data-viu], [data-abriu]) :is(.chega, .nasce) { opacity: 0; }
+  html[data-js]:not([data-viu], [data-abriu]) .raios-heroi path { stroke-dashoffset: 1; opacity: 0; }
+  html[data-abriu]:not([data-viu]) .chega { animation: abre-chega 0.7s var(--ease-saida) both calc(0.55s + var(--a, 0) * 0.08s); }
+  html[data-abriu]:not([data-viu]) .nasce .respira { animation: respira 3.6s ease-in-out infinite alternate, abre-surge 0.85s cubic-bezier(0.2, 1.25, 0.4, 1) both 0.3s; }
+  html[data-abriu]:not([data-viu]) .nasce .retrato-patas { animation: abre-patas 0.4s cubic-bezier(0.2, 1.5, 0.4, 1) both 0.72s; }
 
   @media (max-width: 900px) {
     .heroi { --base: 158px; --h: min(97vw, calc(max(100svh, 600px) - var(--topo) - var(--base) - 22vw - 96px)); height: auto; }
@@ -212,10 +235,9 @@
     .heroi-pe .pilula, .trocador { background-color: var(--color-nevoa); }
     .trocador::before { left: 6px; top: 6px; width: 50px; height: 50px; transform: translateX(calc(var(--qual) * 54px)); }
     .trocador button { width: 50px; height: 50px; }
-    html:not([data-viu]) .cartao-fundo { --de: 0.5; --ate: 0.7; transform-origin: 50% 50%; }
-    html:not([data-viu]) .marca-abre { inset: calc(var(--topo) - 2px) 0 var(--base); position: absolute; }
+    .entrada { --alt: max(100svh, 600px); --chao: 158px; --abre: 21vw; }
   }
-  @media (min-width: 600px) and (max-width: 900px) { .heroi { --base: 190px; --h: min(74vw, calc(max(100svh, 600px) - var(--topo) - var(--base) - 22vw - 120px)); } }
+  @media (min-width: 600px) and (max-width: 900px) { .entrada { --chao: 190px; } .heroi { --base: 190px; --h: min(74vw, calc(max(100svh, 600px) - var(--topo) - var(--base) - 22vw - 120px)); } }
 
   /* ---------- Onda entre as seções ---------- */
   .onda { position: relative; height: clamp(90px, 18vw, 280px); margin-block: -1px; }
@@ -361,12 +383,21 @@
   .entra-linha { animation: entra-linha 420ms var(--ease-saida) both; }
 }
 
-@keyframes abre-nasce { from { opacity: 0; transform: scale(var(--de)); } to { opacity: 1; transform: scale(var(--ate)); } }
-@keyframes abre-cresce { from { transform: scale(var(--ate)); } to { transform: none; } }
-@keyframes abre-caixa { from { opacity: 0; transform: translateY(50px) scale(0.9); } }
-@keyframes abre-marca { from { opacity: 0; transform: translateY(200px) skewY(15deg); } }
-@keyframes abre-vai { to { opacity: 0; transform: scale(0.85); } }
-@keyframes abre-some { to { opacity: 0; transform: scale(0.9); } }
+@keyframes abre-letra-sobe { from { transform: translateY(120%) rotate(6deg); } }
+@keyframes quica-x { 0% { transform: translateX(-600%); } 22% { transform: translateX(-264%); } 56% { transform: translateX(-20%); } 83% { transform: translateX(236%); } 100% { transform: translateX(462%); } }
+@keyframes quica-y {
+  0% { transform: translateY(-110svh); animation-timing-function: cubic-bezier(0.33, 0, 0.67, 0.33); } 22% { transform: none; animation-timing-function: cubic-bezier(0.33, 0.67, 0.67, 1); }
+  39% { transform: translateY(-290%); animation-timing-function: cubic-bezier(0.33, 0, 0.67, 0.33); } 56% { transform: none; animation-timing-function: cubic-bezier(0.33, 0.67, 0.67, 1); }
+  69.5% { transform: translateY(-235%); animation-timing-function: cubic-bezier(0.33, 0, 0.67, 0.33); } 83% { transform: none; animation-timing-function: cubic-bezier(0.33, 0.67, 0.67, 1); }
+  91.5% { transform: translateY(-120%); animation-timing-function: cubic-bezier(0.33, 0, 0.67, 0.33); } 100% { transform: none; }
+}
+@keyframes quica-amassa { 0%, 10% { transform: scale(0.94, 1.08); } 20% { transform: scale(0.92, 1.1); } 22%, 56%, 83% { transform: scale(1.22, 0.72); } 27%, 61%, 87% { transform: scale(0.95, 1.06); } 39%, 69.5% { transform: none; } 53%, 80% { transform: scale(0.96, 1.05); } 98% { transform: scale(1.08, 0.92); } 100% { transform: none; } }
+@keyframes quica-gira { from { transform: rotate(-300deg); } to { transform: rotate(24deg); } }
+@keyframes quica-foge { from { transform: translateX(462%); } to { transform: translateX(110vw) rotate(720deg); } }
+@keyframes pegada { 0% { opacity: 0; scale: 1.8; } 18% { opacity: 1; scale: 1; } 62% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes abre-letra { from { opacity: 0; transform: translateY(46%) rotate(calc((var(--i) - 3) * 5deg)) scale(0.6); } 30% { opacity: 1; } }
+@keyframes abre-surge { from { translate: 0 78%; } }
+@keyframes abre-patas { from { opacity: 0; translate: 0 -5%; } 40% { opacity: 1; } }
 @keyframes abre-chega { from { opacity: 0; transform: translateY(30px); } }
 @keyframes menu-item { from { opacity: 0; transform: translateX(-60px); } }
 @keyframes desenha { from { stroke-dashoffset: 1; } }
