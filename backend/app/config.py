@@ -13,7 +13,8 @@ NA_VERCEL = bool(os.getenv("VERCEL"))
 
 
 class Config(BaseSettings):
-    model_config = SettingsConfigDict(env_file=Path(__file__).parents[1] / ".env", extra="ignore", populate_by_name=True)
+    # hide_input_in_errors: o erro de configuração vai para o registro da publicação e não pode levar senha junto
+    model_config = SettingsConfigDict(env_file=Path(__file__).parents[1] / ".env", extra="ignore", populate_by_name=True, hide_input_in_errors=True)
 
     # na Vercel é sempre produção: esquecer a variável não abre o painel com a senha de teste
     ambiente: Literal["local", "producao"] = "producao" if NA_VERCEL else "local"

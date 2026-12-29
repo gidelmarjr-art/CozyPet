@@ -53,7 +53,8 @@ def test_limite_de_senhas(loja):
 def test_producao_nao_sobe_com_senha_de_teste():
     certo = {"ambiente": "producao", "painel_senha": "uma-senha-comprida", "segredo": "x" * 40, "site_url": "https://loja.exemplo", "database_url": "postgres://a:b@banco.exemplo:6543/postgres?sslmode=require&supa=base-pooler.x"}
     for errado in ({"painel_senha": "petshop-local"}, {"segredo": "trocar-em-producao"}, {"site_url": "http://localhost:3200"}, {"database_url": "postgresql://a:b@127.0.0.1:5440/c"}):
-        with pytest.raises(ValidationError):
+        with pytest.raises(ValidationError) as erro:
             Config(_env_file=None, **certo | errado)
+        assert "input_value" not in str(erro.value) and "xxx" not in str(erro.value)  # o erro não mostra segredo
     banco = Config(_env_file=None, **certo).banco
     assert banco.render_as_string(hide_password=False) == "postgresql+psycopg://a:b@banco.exemplo:6543/postgres?sslmode=require"
