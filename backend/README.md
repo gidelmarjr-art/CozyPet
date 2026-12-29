@@ -1,43 +1,91 @@
 # CozyPet: backend
 
-API em FastAPI. O Celery entra para os avisos de WhatsApp e e-mail, sem travar a resposta.
+API em FastAPI, com PostgreSQL. O Celery manda os avisos de WhatsApp e e-mail por uma fila no Redis, sem travar a resposta. Por enquanto o envio é **simulado**: espera 1,5 s e escreve no log.
 
-**Por enquanto só existe a base:** a API sobe, aceita chamadas do site e responde em `/saude`. Produtos, pedidos, banco e Celery ainda serão feitos, seguindo [docs/api.md](../docs/api.md).
+O contrato com o site está em [docs/api.md](../docs/api.md).
 
 ## Rodar
 
-Dentro de `backend`, com Python 3.13:
+Com o Docker aberto, dentro de `backend`:
+
+```powershell
+docker compose up -d --build
+```
+
+Sobem o banco, o Redis, a API e o worker. Na primeira vez, as tabelas são criadas e os 26 produtos do site entram sozinhos.
+
+- API: http://localhost:8000/saude
+- Documentação automática: http://localhost:8000/docs
+- Senha do painel na sua máquina: `petshop-local`
+
+| Para | Comando |
+| --- | --- |
+| Ver os avisos saindo | `docker compose logs -f worker` |
+| Parar | `docker compose down` |
+| Parar e apagar todos os dados | `docker compose down -v` |
+
+Para o site usar esta API, crie `frontend/.env.local` com `NEXT_PUBLIC_API_URL=http://127.0.0.1:8000`.
+
+O banco usa a porta 5440 e o Redis a 6380, para não brigar com outros que você tenha instalado.
+
+## Mexer no código
+
+Com Python 3.13:
 
 ```powershell
 py -m venv .venv
 .venv\Scripts\python -m pip install -r requirements-dev.txt
+docker compose up -d banco redis
+.venv\Scripts\python -m pytest
+```
+
+Os testes usam o PostgreSQL e o Redis do Docker, em um banco separado (`cozypet_teste`).
+
+Para rodar a API fora do Docker, com recarga automática:
+
+```powershell
+docker compose stop api
 .venv\Scripts\python -m uvicorn app.main:app --reload --port 8000
 ```
 
-- API: http://localhost:8000/saude
-- Documentação automática: http://localhost:8000/docs
-- Testes: `.venv\Scripts\python -m pytest`
+Mudou uma tabela em `app/modelos`? Gere a migração, leia o arquivo criado e aplique:
 
-As configurações têm valor padrão. Para mudar, copie `.env.example` para `.env`.
+```powershell
+.venv\Scripts\python -m alembic revision --autogenerate -m "o que mudou"
+.venv\Scripts\python -m alembic upgrade head
+```
 
 ## Onde fica cada coisa
 
 ```
-app/main.py     cria a API e liga as rotas
-app/config.py   configurações do ambiente
-app/rotas/      endereços HTTP
-app/servicos/   regras da loja: status, estoque, total
-app/modelos/    tabelas do banco
-app/esquemas/   formatos de entrada e saída
-app/tarefas/    tasks do Celery
-testes/         testes automáticos
+app/main.py      cria a API e liga as rotas
+app/config.py    configurações do ambiente
+app/banco.py     conexão com o PostgreSQL
+app/rotas/       endereços HTTP
+app/servicos/    regras da loja: pedidos, estoque, avisos, acesso, limites
+app/modelos/     tabelas do banco
+app/esquemas/    formatos de entrada e saída
+app/tarefas/     a fila do Celery
+app/dados/       produtos iniciais
+migracoes/       histórico das tabelas (Alembic)
+testes/          testes automáticos
 ```
 
-## Ordem de trabalho
+## Como um aviso sai
 
-1. CRUD de produtos
-2. Criação do pedido
-3. Fila de status com Celery
-4. Consulta do status
+1. O painel muda o status. Na mesma transação entram a linha em `status_historico` e um aviso `na_fila` por canal.
+2. A resposta volta para o painel. Só então o número do aviso vai para o Redis.
+3. O worker pega o aviso, envia e marca `enviada`. Se o envio falhar, tenta mais 3 vezes; depois marca `falhou`.
+4. Se o Redis ou o worker caírem, nada se perde: o aviso continua `na_fila` no banco, e uma varredura a cada minuto põe de volta na fila os que passaram de 2 minutos.
 
-A tela de rastreio, último passo do projeto, já está pronta no frontend.
+Para enviar de verdade, troque o miolo de `enviar`, em `app/servicos/avisos.py`.
+
+## Publicar
+
+A API precisa de uma hospedagem que rode contêiner e um processo de fundo, mais um PostgreSQL e um Redis.
+
+- **API:** a imagem do `Dockerfile`, do jeito que está. Ela aplica as migrações ao subir e respeita a variável `PORT`.
+- **Worker:** a mesma imagem, com o comando `celery -A app.tarefas worker --beat --schedule /tmp/agenda --concurrency 2`. Use `--beat` em um worker só.
+- **Variáveis:** as de `.env.example`, nas duas. Com `AMBIENTE=producao`, a API não sobe com senha de teste.
+- **`PROXIES`:** o site passa pela Vercel e quase toda hospedagem põe mais um servidor na frente, o que costuma dar `2`. Confira olhando o cabeçalho `x-forwarded-for` que chega: com o número errado, o limite de tentativas conta todos os clientes como um só.
+- **Site:** na Vercel, crie `NEXT_PUBLIC_API_URL` com o endereço da API e publique de novo.

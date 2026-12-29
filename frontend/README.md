@@ -11,9 +11,9 @@ npm install
 npm run dev      # http://localhost:3200
 ```
 
-Sem configurar nada, o site abre em **demonstração**: os dados ficam no navegador e a fila de avisos é simulada. Para usar o backend, copie `.env.example` para `.env.local` e preencha `NEXT_PUBLIC_API_URL`.
+Sem configurar nada, o site abre em **demonstração**: os dados ficam no navegador e a fila de avisos é simulada. Para usar o [backend](../backend/README.md), copie `.env.example` para `.env.local`, preencha `NEXT_PUBLIC_API_URL` e reinicie.
 
-Para ver o rastreio ao vivo, abra `/pedido/CP-7K4M9X` em uma aba e `/painel` em outra, e mude o status.
+Para ver o rastreio ao vivo na demonstração, abra `/pedido/CP-7K4M9X` em uma aba e `/painel` em outra, e mude o status.
 
 | Comando | O que faz |
 | --- | --- |
@@ -29,7 +29,7 @@ Para ver o rastreio ao vivo, abra `/pedido/CP-7K4M9X` em uma aba e `/painel` em 
 | `/produtos` | Catálogo, com filtro em `?pet=` |
 | `/finalizar` | Dados de entrega |
 | `/rastreio`, `/pedido/[id]` | Busca pelo código e acompanhamento |
-| `/painel`, `/painel/produtos` | Fila de pedidos, avisos e cadastro. **Sem login por enquanto** |
+| `/painel`, `/painel/produtos` | Fila de pedidos, avisos e cadastro. Com a API, pede a senha da loja |
 
 ## Onde fica cada coisa
 
@@ -63,7 +63,6 @@ e rode `npm run fotos -- <id>`. Depois apague `.next/cache/images` para o otimiz
 ## Antes de publicar
 
 - Trocar as fotos dos produtos pelas reais: embalagem e rótulo à venda precisam ser os verdadeiros.
-- Colocar login no `/painel`.
 - Trocar os dados de amostra: telefone, endereço, horário e dúvidas em `src/lib/loja.ts`; produtos e preços no banco.
 - Definir `NEXT_PUBLIC_SITE_URL`, usado na imagem de compartilhamento.
 - Na hospedagem, apontar a pasta raiz do site para `frontend`.

@@ -1,0 +1,36 @@
+# Sobe tudo na sua máquina: docker compose up -d --build
+name: cozypet
+
+services:
+  banco:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: cozypet, POSTGRES_PASSWORD: cozypet, POSTGRES_DB: cozypet }
+    ports: ["127.0.0.1:5440:5432"]
+    volumes: ["banco:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "cozypet"], interval: 2s, timeout: 3s, retries: 30 }
+
+  redis:
+    image: redis:8-alpine
+    # guarda a fila no disco: reiniciar não perde aviso
+    command: redis-server --appendonly yes
+    ports: ["127.0.0.1:6380:6379"]
+    volumes: ["redis:/data"]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 2s, timeout: 3s, retries: 30 }
+
+  api: &api
+    build: .
+    image: cozypet-backend
+    environment: &ambiente
+      DATABASE_URL: postgresql://cozypet:cozypet@banco:5432/cozypet
+      REDIS_URL: redis://redis:6379/0
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on: { banco: { condition: service_healthy }, redis: { condition: service_healthy } }
+
+  worker:
+    <<: *api
+    command: celery -A app.tarefas worker --beat --schedule /tmp/agenda --concurrency 2 --loglevel info
+    ports: []
+    healthcheck: { disable: true }
+    depends_on: { api: { condition: service_healthy } }
+
+volumes: { banco: {}, redis: {} }

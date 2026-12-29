@@ -75,7 +75,7 @@ export function Finalizar() {
           {CAMPOS.map(({ id, rotulo, dica, opcional, tipo = 'text', completa }) => (
             <div key={id} className={id === 'endereco' ? 'md:col-span-2' : ''}>
               <label htmlFor={id} className="mb-1.5 block font-semibold">{rotulo}{opcional && <span className="font-normal"> (opcional)</span>}</label>
-              <input id={id} type={tipo} value={d[id]} autoComplete={completa} required={!opcional} maxLength={id === 'endereco' ? 200 : 80} aria-invalid={!!erros[id]} aria-describedby={erros[id] || dica ? `${id}-nota` : undefined} className="campo"
+              <input id={id} type={tipo} value={d[id]} autoComplete={completa} required={!opcional} maxLength={id === 'endereco' ? 200 : id === 'pet' ? 40 : 80} aria-invalid={!!erros[id]} aria-describedby={erros[id] || dica ? `${id}-nota` : undefined} className="campo"
                 onChange={(e) => { const v = id === 'telefone' ? telefone(e.target.value) : e.target.value; setD((x) => ({ ...x, [id]: v })); if (erros[id]) setErros((x) => ({ ...x, [id]: undefined })); }} />
               {(erros[id] || dica) && <p id={`${id}-nota`} className={`mt-1.5 text-peq ${erros[id] ? 'font-semibold text-erro' : 'text-tinta2'}`}>{erros[id] ?? dica}</p>}
             </div>

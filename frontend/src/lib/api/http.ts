@@ -1,4 +1,4 @@
-import { ErroApi, type Api } from './contrato';
+import { ErroApi, SAIU, type Api } from './contrato';
 
 /** Fala com o backend de verdade. Rotas em docs/api.md. */
 export function http(base: string): Api {
@@ -14,6 +14,7 @@ export function http(base: string): Api {
       throw new ErroApi(0, 'Sem conexão com a loja. Confira a internet e tente de novo.');
     }
     if (!r.ok) {
+      if (r.status === 401) window.dispatchEvent(new Event(SAIU));
       const { detail } = (await r.json().catch(() => ({}))) as { detail?: unknown };
       throw new ErroApi(r.status, typeof detail === 'string' ? detail : 'Algo deu errado do nosso lado. Tente de novo em instantes.');
     }
@@ -29,5 +30,10 @@ export function http(base: string): Api {
     acompanhar: (i, sinal) => pedir('GET', `/pedidos/${id(i)}/status`, undefined, sinal),
     listarPedidos: () => pedir('GET', '/pedidos'),
     mudarStatus: (i, status) => pedir('PATCH', `/pedidos/${id(i)}/status`, { status }),
+    entrar: (senha) => pedir('POST', '/painel/entrar', { senha }),
+    sair: () => pedir('POST', '/painel/sair'),
+    dentro: async () => {
+      try { await pedir('GET', '/painel/sessao'); return true; } catch (e) { if (e instanceof ErroApi && e.codigo === 401) return false; throw e; }
+    },
   };
 }

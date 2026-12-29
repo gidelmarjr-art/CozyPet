@@ -99,9 +99,14 @@ export const demo: Api = {
     const b = ler(), p = andarFila(achar(b, id));
     if (encerrado(p.status) || !podeMudar(p.status, status)) throw new ErroApi(409, 'Esse pedido já mudou de status. Atualize a lista.');
     const nova = mudanca(status, p.cliente), depois: Pedido = { ...p, status, atualizado_em: nova.em, historico: [...p.historico, nova] };
-    gravar({ ...b, pedidos: b.pedidos.map((x) => (x.id === id ? depois : x)) });
+    // cancelou antes de sair da loja: os itens voltam para a prateleira
+    const volta = new Map(status === 'cancelado' ? p.itens.map((i) => [i.produto_id, i.quantidade]) : []);
+    gravar({ ...b, pedidos: b.pedidos.map((x) => (x.id === id ? depois : x)), produtos: b.produtos.map((x) => ({ ...x, estoque: x.estoque + (volta.get(x.id) ?? 0) })) });
     return depois;
   },
+  async entrar() {},
+  async sair() {},
+  async dentro() { return true; },
 };
 
 export const recomecar = () => { gravar({ produtos: PRODUTOS, pedidos: pedidosDeAmostra(Date.now()), casa: CASA }); };

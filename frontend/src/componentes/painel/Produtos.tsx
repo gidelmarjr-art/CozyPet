@@ -72,7 +72,9 @@ function Formulario({ produto, pronto }: { produto: Produto | null; pronto: () =
     const primeiro = Object.keys(novos)[0];
     if (primeiro) { e.currentTarget.querySelector<HTMLInputElement>(`[name=${primeiro}]`)?.focus(); return; }
     const dados: DadosProduto = { nome: d.nome.trim(), descricao: d.descricao.trim(), preco_centavos, pet: d.pet, imagem: d.imagem, estoque, ativo: d.ativo };
-    void tentar(() => (produto ? api.editarProduto(produto.id, dados) : api.criarProduto(dados)));
+    // só o que mudou: mandar tudo apagaria a baixa de estoque de uma venda feita com o formulário aberto
+    const mudou = Object.fromEntries(Object.entries(dados).filter(([k, v]) => v !== produto?.[k as keyof DadosProduto])) as Partial<DadosProduto>;
+    void tentar(async () => { if (!produto) await api.criarProduto(dados); else if (Object.keys(mudou).length) await api.editarProduto(produto.id, mudou); });
   };
   const texto = (k: 'nome' | 'preco' | 'estoque', rotulo: string, modo?: 'decimal' | 'numeric') => (
     <div>

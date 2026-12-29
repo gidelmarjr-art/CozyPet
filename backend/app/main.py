@@ -1,11 +1,14 @@
 """Ponto de entrada da API."""
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.config import config
-from app.rotas import saude
+from app.rotas import acesso, pedidos, produtos, saude
+from app.servicos import Recusa
 
-app = FastAPI(title="CozyPet")
+local = config.ambiente == "local"
+app = FastAPI(title="CozyPet", docs_url="/docs" if local else None, redoc_url=None, openapi_url="/openapi.json" if local else None)
 
 # o site envia `credentials: 'include'`, então a origem precisa ser exata: `*` não funciona
 app.add_middleware(
@@ -16,4 +19,11 @@ app.add_middleware(
     allow_headers=["content-type"],
 )
 
-app.include_router(saude.rotas)
+
+@app.exception_handler(Recusa)
+def recusar(_: Request, r: Recusa) -> JSONResponse:
+    return JSONResponse({"detail": r.mensagem}, status_code=r.codigo)
+
+
+for parte in (saude, produtos, pedidos, acesso):
+    app.include_router(parte.rotas)
