@@ -1,0 +1,33 @@
+[project]
+name = "cozypet-api"
+version = "1.0.0"
+description = "API do CozyPet: produtos, pedidos e avisos"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "fastapi==0.170.2",
+  "uvicorn[standard]==0.58.0",
+  "pydantic-settings==2.16.4",
+  "SQLAlchemy==2.1.10",
+  "psycopg[binary]==3.3.11",
+  "alembic==1.20.1",
+  "celery[redis]==5.7.0",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "httpx2==2.18.4"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["testes"]
+
+# publicação na Vercel: a API, o preparo do banco e o worker do Celery
+[tool.vercel]
+entrypoint = "app.main:app"
+
+[tool.vercel.scripts]
+build = "python -m app.publicar"
+
+[[tool.vercel.subscribers]]
+entrypoint = "app.tarefas.avisos:fila"

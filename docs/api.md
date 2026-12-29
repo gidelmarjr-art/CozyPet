@@ -27,6 +27,7 @@ Sem essa variável o site roda em demonstração, com um backend de mentira no n
 | `POST /painel/entrar` | painel | `204` e o cookie de acesso, por 12 horas |
 | `GET /painel/sessao` | painel | `204` se o acesso vale, `401` se não |
 | `POST /painel/sair` | painel | `204` |
+| `GET /tarefas/recolher` | varredura agendada | `204`; pede o `CRON_SECRET` |
 | `GET /saude` | hospedagem | `200`, ou `503` sem o banco |
 
 As três primeiras vêm do escopo do projeto. As outras são as que o CRUD, a fila e a entrada do painel precisam.
@@ -118,10 +119,10 @@ Esta rota é aberta: **não pode devolver telefone, e-mail nem endereço**.
 ## Celery: o aviso sem travar a resposta
 
 1. O `PATCH` grava o novo status, a linha em `status_historico` e um registro de notificação `na_fila` por canal (WhatsApp sempre, e-mail se houver).
-2. Depois do **commit**, enfileira a task com o id da notificação e responde. Enfileirar antes do commit deixa o worker procurar uma linha que ainda não existe.
+2. Depois do **commit**, enfileira a task com o id da notificação, sem esperar o envio. Enfileirar antes do commit deixa o worker procurar uma linha que ainda não existe.
 3. A task simula o envio e muda a notificação para `enviada`, com `enviada_em`, ou para `falhou` depois das tentativas.
 4. A task pode rodar duas vezes sem avisar duas vezes: se a notificação já saiu, ou se outro worker está com ela, não faz nada.
-5. O que ficou parado `na_fila` por mais de 2 minutos, porque o Redis caiu, volta para a fila sozinho.
+5. O que ficou parado `na_fila` por mais de 2 minutos, porque a fila caiu, volta com o próximo pedido, com a próxima mudança de status ou na varredura.
 
 As telas de rastreio e do painel mostram essa situação ao vivo ("WhatsApp na fila de envio" → "WhatsApp enviado às 14:32"). Os textos de cada aviso estão em [`frontend/src/lib/status.ts`](../frontend/src/lib/status.ts), no campo `aviso`.
 

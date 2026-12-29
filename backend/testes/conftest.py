@@ -1,9 +1,10 @@
-"""Os testes usam um PostgreSQL e um Redis de verdade, os do docker-compose.yml, em um banco separado: `cozypet_teste`."""
+"""Os testes usam um PostgreSQL de verdade, o do docker-compose.yml, em um banco separado: `cozypet_teste`."""
 import os
 
 BANCO = os.environ.get("TESTE_DATABASE_URL", "postgresql://cozypet:cozypet@127.0.0.1:5440/cozypet_teste")
 # antes de importar a aplicação, que lê a configuração uma vez só; o que estiver no `.env` não vale aqui
-os.environ.update(DATABASE_URL=BANCO, REDIS_URL=os.environ.get("TESTE_REDIS_URL", "redis://127.0.0.1:6380/15"), AMBIENTE="local", PAINEL_SENHA="senha-do-teste", SEGREDO="segredo-do-teste", AVISO_SEGUNDOS="0", PROXIES="0", ORIGENS="http://localhost:3200")
+os.environ.pop("VERCEL", None)
+os.environ.update(DATABASE_URL=BANCO, FILA_URL="memory://", AMBIENTE="local", PAINEL_SENHA="senha-do-teste", SEGREDO="segredo-do-teste", AVISO_SEGUNDOS="0", PROXIES="0", ORIGENS="http://localhost:3200", CRON_SECRET="varredura-do-teste")
 
 import psycopg  # noqa: E402
 import pytest  # noqa: E402
@@ -15,7 +16,6 @@ from sqlalchemy import text  # noqa: E402
 from app.banco import Sessao, motor  # noqa: E402
 from app.main import app  # noqa: E402
 from app.modelos import Produto  # noqa: E402
-from app.servicos import limite  # noqa: E402
 from app.tarefas import fila  # noqa: E402
 
 fila.conf.task_always_eager = True  # a task roda aqui mesmo, sem worker
@@ -30,7 +30,7 @@ def _tabelas():
             if not c.execute("SELECT 1 FROM pg_database WHERE datname = %s", [nome]).fetchone():
                 c.execute(psycopg.sql.SQL("CREATE DATABASE {}").format(psycopg.sql.Identifier(nome)))
     except psycopg.OperationalError:
-        pytest.exit("Sem banco para testar. Suba com: docker compose up -d banco redis", 1)
+        pytest.exit("Sem banco para testar. Suba com: docker compose up -d banco", 1)
     # pelas migrações, e não por create_all: assim elas também são testadas
     command.upgrade(Alembic("alembic.ini"), "head")
     yield
@@ -40,8 +40,7 @@ def _tabelas():
 @pytest.fixture(autouse=True)
 def _limpo(_tabelas):
     with motor.begin() as c:
-        c.execute(text("TRUNCATE produtos, pedidos, itens_pedido, status_historico, notificacoes RESTART IDENTITY CASCADE"))
-    limite._redis.flushdb()
+        c.execute(text("TRUNCATE produtos, pedidos, itens_pedido, status_historico, notificacoes, tentativas RESTART IDENTITY CASCADE"))
     with Sessao() as banco:
         banco.add_all([
             Produto(id="racao", nome="Ração", descricao="", preco_centavos=14990, pet="cachorro", imagem="/img/a.webp", estoque=10, posicao=1),

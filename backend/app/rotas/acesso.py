@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Cookie, Depends, Request, Response
 from pydantic import Field
 
+from app.banco import Banco
 from app.config import config
 from app.esquemas import Entrada
 from app.servicos import Recusa, acesso
@@ -26,10 +27,10 @@ class Senha(Entrada):
 
 
 @rotas.post("/entrar", status_code=204)
-def entrar(corpo: Senha, http: Request, resposta: Response) -> None:
-    SENHAS.conferir(http)
+def entrar(corpo: Senha, banco: Banco, http: Request, resposta: Response) -> None:
+    SENHAS.conferir(http, banco)
     if not acesso.senha_certa(corpo.senha):
-        SENHAS.contar(http)
+        SENHAS.contar(http, banco)
         raise Recusa(401, "Senha errada.")
     resposta.set_cookie(value=acesso.novo_cracha(), max_age=config.painel_horas * 3600, **COOKIE)
 

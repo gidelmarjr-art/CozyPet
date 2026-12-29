@@ -3,21 +3,28 @@ import logging
 from datetime import UTC, datetime, timedelta
 
 from celery import Task
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.banco import Sessao
-from app.modelos import Notificacao, StatusHistorico
+from app.modelos import Notificacao, StatusHistorico, Tentativa
 from app.servicos import avisos
 from app.tarefas import fila
 
 log = logging.getLogger("cozypet.avisos")
 TENTATIVAS = 3
+ATRASO = timedelta(minutes=2)  # mais do que isso na fila é sinal de que ela falhou
 
 
 def enfileirar(ids: list[int]) -> None:
-    """Chamado depois do commit e da resposta. Com o Redis fora, o aviso segue `na_fila` no banco e `recolher` o busca depois."""
+    """Chamado depois do commit. Se a fila estiver fora, os avisos seguem `na_fila` no banco e vão junto com os próximos."""
     try:
-        for id in ids:
+        with Sessao() as banco:
+            antes = datetime.now(UTC) - ATRASO
+            parados = select(Notificacao.id).join(StatusHistorico).where(Notificacao.situacao == "na_fila", StatusHistorico.em < antes)
+            atrasados = list(banco.scalars(parados.order_by(Notificacao.id).limit(50)))
+        if atrasados:
+            log.info("recolhendo %d avisos parados", len(atrasados))
+        for id in [*ids, *atrasados]:
             avisar.delay(id)
     except Exception:
         log.exception("fila fora do ar; os avisos %s ficam para depois", ids)
@@ -47,11 +54,8 @@ def avisar(self: Task, id: int) -> None:
 
 @fila.task
 def recolher() -> None:
-    """Põe de volta na fila o que ficou para trás enquanto o Redis esteve fora."""
+    """Varredura: põe de volta na fila o que ficou para trás e apaga os contadores vencidos."""
     with Sessao() as banco:
-        antes = datetime.now(UTC) - timedelta(minutes=2)
-        parados = banco.scalars(select(Notificacao.id).join(StatusHistorico).where(Notificacao.situacao == "na_fila", StatusHistorico.em < antes).order_by(Notificacao.id).limit(200))
-        ids = list(parados)
-    if ids:
-        log.info("recolhendo %d avisos parados", len(ids))
-        enfileirar(ids)
+        banco.execute(delete(Tentativa).where(Tentativa.ate < datetime.now(UTC)))
+        banco.commit()
+    enfileirar([])

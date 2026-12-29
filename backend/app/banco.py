@@ -5,10 +5,15 @@ from typing import Annotated
 from fastapi import Depends
 from sqlalchemy import MetaData, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.config import config
 
-motor = create_engine(config.banco, pool_pre_ping=True, connect_args={"connect_timeout": 5})
+# 6543 é o pooler do Supabase por transação: ele já guarda as conexões e não aceita comando preparado
+if config.banco.port == 6543:
+    motor = create_engine(config.banco, poolclass=NullPool, connect_args={"connect_timeout": 5, "prepare_threshold": None})
+else:
+    motor = create_engine(config.banco, pool_pre_ping=True, connect_args={"connect_timeout": 5})
 Sessao = sessionmaker(motor, expire_on_commit=False)
 
 

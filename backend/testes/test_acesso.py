@@ -4,7 +4,7 @@ from pydantic import ValidationError
 from app.config import Config, config
 from app.servicos import acesso
 
-FECHADAS = [("GET", "/pedidos"), ("PATCH", "/pedidos/CP-AAAAAA/status"), ("POST", "/produtos"), ("PATCH", "/produtos/racao"), ("DELETE", "/produtos/racao"), ("GET", "/painel/sessao")]
+FECHADAS = [("GET", "/pedidos"), ("PATCH", "/pedidos/CP-AAAAAA/status"), ("POST", "/produtos"), ("PATCH", "/produtos/racao"), ("DELETE", "/produtos/racao"), ("GET", "/painel/sessao"), ("GET", "/tarefas/recolher")]
 
 
 @pytest.mark.parametrize("metodo, caminho", FECHADAS)
@@ -51,8 +51,9 @@ def test_limite_de_senhas(loja):
 
 
 def test_producao_nao_sobe_com_senha_de_teste():
-    with pytest.raises(ValidationError):
-        Config(_env_file=None, ambiente="producao", painel_senha="petshop-local", segredo="x" * 40)
-    with pytest.raises(ValidationError):
-        Config(_env_file=None, ambiente="producao", painel_senha="uma-senha-comprida", segredo="trocar-em-producao")
-    Config(_env_file=None, ambiente="producao", painel_senha="uma-senha-comprida", segredo="x" * 40)
+    certo = {"ambiente": "producao", "painel_senha": "uma-senha-comprida", "segredo": "x" * 40, "site_url": "https://loja.exemplo", "database_url": "postgres://a:b@banco.exemplo:6543/postgres?sslmode=require&supa=base-pooler.x"}
+    for errado in ({"painel_senha": "petshop-local"}, {"segredo": "trocar-em-producao"}, {"site_url": "http://localhost:3200"}, {"database_url": "postgresql://a:b@127.0.0.1:5440/c"}):
+        with pytest.raises(ValidationError):
+            Config(_env_file=None, **certo | errado)
+    banco = Config(_env_file=None, **certo).banco
+    assert banco.render_as_string(hide_password=False) == "postgresql+psycopg://a:b@banco.exemplo:6543/postgres?sslmode=require"

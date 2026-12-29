@@ -22,7 +22,7 @@ services:
     image: cozypet-backend
     environment: &ambiente
       DATABASE_URL: postgresql://cozypet:cozypet@banco:5432/cozypet
-      REDIS_URL: redis://redis:6379/0
+      FILA_URL: redis://redis:6379/0
     ports: ["127.0.0.1:8000:8000"]
     depends_on: { banco: { condition: service_healthy }, redis: { condition: service_healthy } }
 

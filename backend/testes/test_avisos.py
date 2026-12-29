@@ -84,13 +84,26 @@ def test_fila_fora_do_ar_nao_perde_pedido_nem_aviso(loja, novo, enviados, monkey
     assert r.status_code == 201
     assert situacoes(loja, r.json()["id"]) == [("whatsapp", "na_fila", False)]
 
-    tarefas.recolher()  # acabou de entrar: ainda não é atraso
+    varrer = {"authorization": "Bearer varredura-do-teste"}
+    assert loja.get("/tarefas/recolher", headers=varrer).status_code == 204  # acabou de entrar: ainda não é atraso
     assert enviados == []
     with Sessao() as banco:
         banco.execute(update(StatusHistorico).values(em=datetime.now(UTC) - timedelta(minutes=5)))
         banco.commit()
-    tarefas.recolher()
+    loja.get("/tarefas/recolher", headers=varrer)
     assert enviados == [("recebido", "whatsapp")]
+
+
+def test_aviso_parado_vai_junto_com_o_proximo(loja, novo, enviados, monkeypatch):
+    with monkeypatch.context() as m:
+        m.setattr(tarefas.avisar, "delay", lambda id: None)
+        velho = loja.post("/pedidos", json=novo()).json()["id"]
+    with Sessao() as banco:
+        banco.execute(update(StatusHistorico).values(em=datetime.now(UTC) - timedelta(minutes=5)))
+        banco.commit()
+    loja.post("/pedidos", json=novo(("racao", 1)))
+    assert len(enviados) == 2
+    assert situacoes(loja, velho) == [("whatsapp", "enviada", True)]
 
 
 def test_mensagem():

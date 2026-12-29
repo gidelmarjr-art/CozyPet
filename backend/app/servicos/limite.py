@@ -1,32 +1,16 @@
-"""Limite de tentativas por IP, contado no Redis. Sem Redis, deixa passar: a loja não para por isso."""
-import logging
-import time
+"""Limite de tentativas por IP, contado no banco."""
+import hashlib
+import hmac
+from datetime import UTC, datetime, timedelta
 
-import redis
 from fastapi import Request
+from sqlalchemy import case, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
 
 from app.config import config
+from app.modelos import Tentativa
 from app.servicos import Recusa
-
-log = logging.getLogger("cozypet.limite")
-_redis = redis.Redis.from_url(config.redis_url, socket_timeout=0.5, socket_connect_timeout=0.5)
-DESCANSO = 30  # segundos sem insistir depois de uma falha, para cada cliente não pagar a espera de novo
-_volta_em = 0.0
-
-
-def _usar(comandos) -> list:
-    """Manda os comandos em um pacote só. Lista vazia se o Redis está fora."""
-    global _volta_em
-    if time.monotonic() < _volta_em:
-        return []
-    try:
-        with _redis.pipeline() as pacote:
-            comandos(pacote)
-            return pacote.execute()
-    except redis.RedisError as e:
-        _volta_em = time.monotonic() + DESCANSO
-        log.warning("Redis fora, limites desligados por %d s: %s", DESCANSO, e)
-        return []
 
 
 def ip(pedido: Request) -> str:
@@ -44,13 +28,16 @@ class Limite:
         self.nome, self.maximo, self.segundos, self.recado = nome, maximo, segundos, recado
 
     def _chave(self, pedido: Request) -> str:
-        return f"limite:{self.nome}:{ip(pedido)}"
+        return f"{self.nome}:{hmac.new(config.segredo.encode(), ip(pedido).encode(), hashlib.sha256).hexdigest()[:32]}"
 
-    def conferir(self, pedido: Request) -> None:
-        usado = _usar(lambda r: r.get(self._chave(pedido)))
-        if usado and int(usado[0] or 0) >= self.maximo:
+    def conferir(self, pedido: Request, banco: Session) -> None:
+        usado = banco.scalar(select(Tentativa.quantas).where(Tentativa.chave == self._chave(pedido), Tentativa.ate > datetime.now(UTC)))
+        if usado and usado >= self.maximo:
             raise Recusa(429, self.recado)
 
-    def contar(self, pedido: Request) -> None:
-        chave = self._chave(pedido)
-        _usar(lambda r: r.incr(chave).expire(chave, self.segundos, nx=True))
+    def contar(self, pedido: Request, banco: Session) -> None:
+        agora = datetime.now(UTC)
+        nova = insert(Tentativa).values(chave=self._chave(pedido), quantas=1, ate=agora + timedelta(seconds=self.segundos))
+        venceu = Tentativa.ate <= agora
+        banco.execute(nova.on_conflict_do_update(index_elements=["chave"], set_={"quantas": case((venceu, 1), else_=Tentativa.quantas + 1), "ate": case((venceu, nova.excluded.ate), else_=Tentativa.ate)}))
+        banco.commit()

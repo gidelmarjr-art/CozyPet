@@ -1,5 +1,6 @@
 .venv
 __pycache__
 .pytest_cache
-.env
-celerybeat-schedule*
+.vercel
+.env*
+!.env.example
