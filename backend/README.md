@@ -4,30 +4,6 @@ API em FastAPI, com PostgreSQL. O Celery manda os avisos de WhatsApp e e-mail po
 
 O contrato com o site está em [docs/api.md](../docs/api.md).
 
-## Rodar
-
-Com o Docker aberto, dentro de `backend`:
-
-```powershell
-docker compose up -d --build
-```
-
-Sobem o banco, o Redis, a API e o worker. Na primeira vez, as tabelas são criadas e os 26 produtos do site entram sozinhos.
-
-- API: http://localhost:8000/saude
-- Documentação automática: http://localhost:8000/docs
-- Senha do painel na sua máquina: `petshop-local`
-
-| Para | Comando |
-| --- | --- |
-| Ver os avisos saindo | `docker compose logs -f worker` |
-| Parar | `docker compose down` |
-| Parar e apagar todos os dados | `docker compose down -v` |
-
-Para o site usar esta API, crie `frontend/.env.local` com `NEXT_PUBLIC_API_URL=http://127.0.0.1:8000`.
-
-O banco usa a porta 5440 e o Redis a 6380, para não brigar com outros que você tenha instalado.
-
 ## Mexer no código
 
 Com Python 3.13:
@@ -88,17 +64,17 @@ A API vai para a Vercel, em um projeto separado do site, e o banco para o Supaba
 
 1. Na Vercel, importe o repositório de novo, com **Root Directory** `backend`.
 2. Cole as variáveis de `backend/.env.producao` (fica só na sua máquina, fora do Git).
-3. Em **Storage**, crie um banco Supabase na região São Paulo e ligue ao projeto da API, sem prefixo. Isso cria a `POSTGRES_URL`.
+3. No Supabase, crie um projeto na região São Paulo. Em **Connect → Transaction pooler**, copie o endereço da porta 6543, ponha a senha no lugar de `[YOUR-PASSWORD]` (sem os colchetes, só letras e números) e `?sslmode=require` no fim. Na Vercel, ele vira a variável `DATABASE_URL`.
 4. Publique de novo. A publicação cria as tabelas e, com o banco vazio, põe os produtos iniciais.
 5. No projeto do site, crie `NEXT_PUBLIC_API_URL` com o endereço da API e `NEXT_PUBLIC_SITE_URL` com o do site, e publique de novo.
 
-| Variável | Para quê |
-| --- | --- |
-| `PAINEL_SENHA` | Senha de `/painel`, com 12 caracteres ou mais |
-| `SEGREDO` | Assina o acesso do painel, com 32 caracteres ou mais |
-| `CRON_SECRET` | Senha que a Vercel usa para chamar a varredura diária |
-| `SITE_URL` | Endereço do site, para o link do aviso |
-| `POSTGRES_URL` | O Supabase cria sozinho |
+| Variável       | Para quê                                                                                                               |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `PAINEL_SENHA` | Senha de `/painel`, com 12 caracteres ou mais                                                                          |
+| `SEGREDO`      | Assina o acesso do painel, com 32 caracteres ou mais                                                                   |
+| `CRON_SECRET`  | Senha que a Vercel usa para chamar a varredura diária                                                                  |
+| `SITE_URL`     | Endereço do site, para o link do aviso                                                                                 |
+| `DATABASE_URL` | Endereço do banco no Supabase, pela Transaction pooler. Também serve a `POSTGRES_URL` que o Marketplace da Vercel cria |
 
 Sem alguma delas, a publicação falha e o registro diz qual.
 

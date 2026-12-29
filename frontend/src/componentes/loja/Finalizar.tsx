@@ -49,7 +49,8 @@ export function Finalizar() {
     );
   }
 
-  const { itens, sumidos, total } = conferir(linhas, produtos ?? []);
+  // sem a lista da loja ainda não dá para dizer que um item saiu
+  const { itens, sumidos, total } = conferir(produtos ? linhas : [], produtos ?? []);
   const enviar = async (ev: FormEvent) => {
     ev.preventDefault();
     const e = validar(d);
@@ -94,6 +95,7 @@ export function Finalizar() {
         </div>
         <h2 id="resumo-t" className="mt-7 text-h3">Dentro da caixa</h2>
         <ul className="mt-4 space-y-3">
+          {!produtos && linhas.map((l) => <li key={l.id} aria-hidden="true" className="h-16 rounded-xl bg-white/60" />)}
           {itens.map(({ produto: p, quantidade }) => (
             <li key={p.id} className="flex items-center gap-4">
               <span className={`relative size-16 shrink-0 overflow-hidden rounded-xl ${tomDe(p.id) === 'bg-pessego' ? 'bg-white' : tomDe(p.id)}`}><Foto src={p.imagem} sizes="64px" /></span>
@@ -103,7 +105,7 @@ export function Finalizar() {
           ))}
           {sumidos.map((id) => <li key={id} className="flex items-center justify-between gap-4 rounded-2xl bg-white p-4"><span>Um item saiu da loja.</span><button type="button" className="elo" onClick={() => mudar(id, 0)}>Tirar da sacola</button></li>)}
         </ul>
-        <p className="mt-6 flex items-baseline justify-between text-lead font-bold"><span>Total</span><span className="text-[1.75rem] tabular-nums">{produtos ? reais(total) : ''}</span></p>
+        <p className="mt-6 flex items-baseline justify-between text-lead font-bold"><span>Total</span><span className="text-[1.75rem] tabular-nums">{produtos ? reais(total) : '\u00a0'}</span></p>
       </section>
     </div>
   );
